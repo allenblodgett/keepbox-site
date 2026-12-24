@@ -9,6 +9,7 @@ RewriteRule ^ https://keepbox.cloud%{REQUEST_URI} [R=301,L]
 
 # Never serve the deploy repo's own files.
 RedirectMatch 404 /\.git
+RedirectMatch 404 ^/README\.md$
 
 <IfModule mod_headers.c>
   Header always set Strict-Transport-Security "max-age=31536000"

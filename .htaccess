@@ -16,7 +16,17 @@ RedirectMatch 404 ^/README\.md$
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+  # The release list must never be stale: installers and updaters read it.
+  <FilesMatch "^(latest|latest\.sig|install\.sh|keepbox-ct\.sh)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
   <FilesMatch "\.(woff2|svg|png)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
 </IfModule>
+
+# Scripts and the release list show as text in a browser, so people can read them first.
+AddType "text/plain; charset=utf-8" .sh .sig
+<Files "latest">
+  ForceType "text/plain; charset=utf-8"
+</Files>

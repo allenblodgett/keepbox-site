@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keepbox: free, self-hosted file sharing and collaboration</title>
+<meta name="description" content="Keepbox is free, open-source file sharing, photos, office documents and team wikis that you install on your own server. One script for Linux, Proxmox VE or Docker.">
+<link rel="canonical" href="https://keepbox.cloud/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0f766e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keepbox">
+<meta property="og:title" content="Keepbox: free, self-hosted file sharing and collaboration">
+<meta property="og:description" content="Files, photos, office documents and team wikis on your own server. Open source (AGPL-3.0), one install script.">
+<meta property="og:url" content="https://keepbox.cloud/">
+<meta property="og:image" content="https://keepbox.cloud/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Layout: an infrastructure-product page. A drafting-grid hero with the Files app open on a
+   team space, then a spec strip, governance (the center of gravity), workloads, integrations,
+   clients and deployment. Square corners, hairline structure, one teal accent. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --sunken: #eef1f4;
+  --fg: #0f1720;
+  --muted: #4f5b69;
+  --subtle: #7b8794;
+  --border: #dde2e8;
+  --strong-border: #c5ccd5;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-fg: #ffffff;
+  --accent-soft: #e2f1ef;
+  --ok: #157347;
+  --ok-soft: #e3f3ea;
+  --off: #8a5a00;
+  --off-soft: #fbf0d9;
+  --grid-line: rgb(15 23 32 / 5%);
+  --term-bg: #0d131b;
+  --term-fg: #d5dde7;
+  --term-dim: #6c7a8a;
+  --term-accent: #5eead4;
+  --shadow: 0 24px 60px rgb(15 23 32 / 12%), 0 2px 6px rgb(15 23 32 / 6%);
+
+  --display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wrap: 1160px;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --surface: #121922; --sunken: #0e141b; --fg: #e6ebf1; --muted: #9eabb9; --subtle: #6f7d8c;
+    --border: #222c37; --strong-border: #2f3b48; --accent: #2dd4bf; --accent-hover: #5eead4; --accent-fg: #04201d;
+    --accent-soft: #0f2a28; --ok: #4ade80; --ok-soft: #10281a; --off: #f5b94a; --off-soft: #2b2110;
+    --grid-line: rgb(230 235 241 / 4%); --term-bg: #070b10;
+    --shadow: 0 24px 60px rgb(0 0 0 / 45%), 0 2px 6px rgb(0 0 0 / 30%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --surface: #121922; --sunken: #0e141b; --fg: #e6ebf1; --muted: #9eabb9; --subtle: #6f7d8c;
+  --border: #222c37; --strong-border: #2f3b48; --accent: #2dd4bf; --accent-hover: #5eead4; --accent-fg: #04201d;
+  --accent-soft: #0f2a28; --ok: #4ade80; --ok-soft: #10281a; --off: #f5b94a; --off-soft: #2b2110;
+  --grid-line: rgb(230 235 241 / 4%); --term-bg: #070b10;
+  --shadow: 0 24px 60px rgb(0 0 0 / 45%), 0 2px 6px rgb(0 0 0 / 30%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16.5px; line-height: 1.6; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -0.015em; font-weight: 600; }
+p { margin: 0; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.label { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); }
+.label b { color: var(--accent); font-weight: 500; }
+
+/* Nav */
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 19px; text-decoration: none; }
+.brand svg { width: 30px; height: 30px; flex: none; color: var(--accent); }
+.nav-links { display: flex; gap: 28px; font-size: 14.5px; color: var(--muted); }
+.nav-links a { text-decoration: none; }
+.nav-links a:hover { color: var(--fg); }
+.nav-end { display: flex; gap: 10px; align-items: center; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: var(--radius); font: 500 15px/1 var(--body); text-decoration: none; border: 1px solid transparent; transition: background .15s ease, border-color .15s ease; }
+.btn-primary { background: var(--accent); color: var(--accent-fg); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { border-color: var(--strong-border); background: var(--surface); }
+.btn-ghost:hover { border-color: var(--fg); }
+.btn-sm { padding: 8px 14px; font-size: 14px; }
+
+/* Hero */
+.hero { margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px);
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px; border-bottom: 1px solid var(--border); }
+.hero-copy { padding-block: 64px 48px; display: grid; gap: 22px; max-width: 760px; }
+.hero h1 { font-size: clamp(38px, 5.6vw, 64px); font-weight: 600; letter-spacing: -0.03em; }
+.lede { font-size: clamp(17px, 1.8vw, 19.5px); color: var(--muted); max-width: 62ch; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Product window */
+.window { background: var(--surface); border: 1px solid var(--strong-border); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: -1px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
+.win-bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--sunken); }
+.win-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--strong-border); }
+.win-url { margin-left: 12px; font-family: var(--mono); font-size: 12px; color: var(--subtle); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 3px 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-body { display: grid; grid-template-columns: 210px minmax(0, 1fr) 270px; min-height: 380px; }
+.side { border-right: 1px solid var(--border); padding: 14px 10px; display: grid; align-content: start; gap: 1px; font-size: 13.5px; }
+.side .item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 4px; color: var(--muted); }
+.side .item.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.side .item svg { width: 16px; height: 16px; flex: none; }
+.side .group { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--subtle); padding: 14px 10px 6px; }
+.main { padding: 16px 0 0; min-width: 0; }
+.crumbs { padding: 0 18px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.crumbs h3 { font-size: 17px; }
+.crumbs span { font-family: var(--mono); font-size: 11.5px; color: var(--subtle); }
+.files { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.files th { text-align: left; font-weight: 500; color: var(--subtle); font-size: 12px; padding: 8px 18px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.files td { padding: 9px 18px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.files td:first-child { display: flex; align-items: center; gap: 10px; }
+.files td.num { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.files tr.sel td { background: var(--accent-soft); }
+.ficon { width: 18px; height: 18px; flex: none; color: var(--subtle); }
+.ficon.doc { color: #2b6cb0; } .ficon.xls { color: #2f855a; } .ficon.pdf { color: #c53030; }
+.panel { border-left: 1px solid var(--border); padding: 16px; display: grid; gap: 14px; align-content: start; font-size: 13px; background: var(--sunken); min-width: 0; }
+.panel h4 { margin: 0; font: 600 14px/1.3 var(--display); }
+.rule { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+.rule-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 500; }
+.pill { font: 500 11px/1 var(--mono); padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.pill.on { background: var(--ok-soft); color: var(--ok); }
+.pill.off { background: var(--off-soft); color: var(--off); }
+.rule small { color: var(--subtle); font-size: 12px; line-height: 1.45; }
+.person { display: flex; align-items: center; gap: 8px; }
+.avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 10px var(--body); background: var(--strong-border); color: var(--fg); flex: none; }
+.person span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person em { font-style: normal; color: var(--subtle); font-size: 12px; }
+
+/* Spec strip */
+.spec-band { background: var(--surface); border-bottom: 1px solid var(--border); }
+.specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.spec { padding: 22px 24px 22px 0; display: grid; gap: 4px; min-width: 0; }
+.spec + .spec { padding-left: 24px; border-left: 1px solid var(--border); }
+.spec b { font: 600 16px/1.3 var(--display); }
+.spec span { color: var(--muted); font-size: 14px; }
+
+/* Sections */
+section.block { padding-block: 96px 0; }
+.sec-head { display: grid; gap: 14px; max-width: 700px; margin-bottom: 44px; }
+.sec-head h2 { font-size: clamp(30px, 3.8vw, 44px); }
+.sec-head p { color: var(--muted); font-size: 17.5px; }
+
+/* Governance */
+.gov { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.tiers { display: grid; gap: 0; border: 1px solid var(--strong-border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.tier { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-top: 1px solid var(--border); }
+.tier:first-child { border-top: 0; }
+.tier .who { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; padding-top: 2px; }
+.tier h3 { font: 600 17px/1.3 var(--display); margin-bottom: 4px; }
+.tier p { color: var(--muted); font-size: 15px; }
+.tier-note { padding: 14px 20px; background: var(--sunken); border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+.controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; }
+.control { display: grid; gap: 6px; align-content: start; min-width: 0; padding-top: 14px; border-top: 1px solid var(--strong-border); }
+.control h3 { font: 600 17px/1.3 var(--display); }
+.control p { color: var(--muted); font-size: 15px; }
+
+.audit-wrap { margin-top: 48px; border: 1px solid var(--strong-border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.audit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.audit-head h3 { font: 600 16px/1.3 var(--display); }
+.audit-scroll { overflow-x: auto; }
+.audit { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 720px; }
+.audit th { text-align: left; font-weight: 500; color: var(--subtle); font-size: 12px; padding: 9px 20px; border-bottom: 1px solid var(--border); background: var(--sunken); }
+.audit td { padding: 10px 20px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.audit tr:last-child td { border-bottom: 0; }
+.audit td.t { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.audit code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--accent-soft); padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+
+/* Workloads */
+.work { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--strong-border); }
+.wl { padding: 22px 24px 0 0; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.wl + .wl { padding-left: 24px; border-left: 1px solid var(--border); }
+.wl .ic { width: 36px; height: 36px; border-radius: var(--radius); border: 1px solid var(--strong-border); color: var(--accent); display: grid; place-items: center; background: var(--surface); }
+.wl .ic svg { width: 19px; height: 19px; }
+.wl h3 { font: 600 19px/1.25 var(--display); }
+.wl p { color: var(--muted); font-size: 15px; }
+.wl ul { list-style: none; padding: 0; margin: 2px 0 0; display: grid; gap: 6px; font-size: 14.5px; }
+.wl li { padding-left: 14px; position: relative; }
+.wl li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 1.5px; background: var(--accent); }
+
+/* Integrations */
+.ints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.int { background: var(--surface); padding: 22px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.int h3 { font: 600 17px/1.3 var(--display); }
+.int p { color: var(--muted); font-size: 15px; }
+.int code { font-family: var(--mono); font-size: 12px; color: var(--subtle); }
+
+/* Clients */
+.clients { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+.client { display: grid; gap: 4px; align-content: start; padding-top: 14px; border-top: 2px solid var(--fg); min-width: 0; }
+.client b { font: 600 17px/1.3 var(--display); }
+.client span { color: var(--muted); font-size: 14.5px; }
+
+/* Deploy */
+.host { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: start; }
+.host-copy { display: grid; gap: 18px; }
+.host-copy h2 { font-size: clamp(30px, 3.8vw, 44px); }
+.host-copy p { color: var(--muted); font-size: 17px; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border-top: 1px solid var(--border); }
+.facts li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.facts li span:first-child { font-family: var(--mono); font-size: 12px; color: var(--subtle); text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
+.term { background: var(--term-bg); color: var(--term-fg); border-radius: var(--radius); font-family: var(--mono); font-size: 13px; line-height: 1.75; box-shadow: var(--shadow); min-width: 0; }
+.term-bar { display: flex; justify-content: space-between; padding: 9px 16px; border-bottom: 1px solid rgb(255 255 255 / 8%); color: var(--term-dim); font-size: 12px; }
+.term pre { margin: 0; padding: 16px 20px 18px; overflow-x: auto; }
+.term .c { color: var(--term-dim); }
+.term .p, .term .ok { color: var(--term-accent); }
+.term-bar { align-items: center; gap: 12px; padding: 0 8px 0 4px; }
+.term-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; }
+.term-tabs button { font: inherit; color: var(--term-dim); background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 10px 7px; cursor: pointer; white-space: nowrap; }
+.term-tabs button:hover { color: var(--term-fg); }
+.term-tabs button[aria-selected="true"] { color: var(--term-fg); border-bottom-color: var(--term-accent); }
+.term-tabs button:focus-visible, .term pre:focus-visible { outline: 2px solid var(--term-accent); outline-offset: -2px; }
+.term-host { flex: none; padding-right: 8px; }
+@media (max-width: 520px) { .term-host { display: none; } .term-tabs button { padding-inline: 8px; } }
+
+/* Closing */
+.closing { margin-top: 110px; border-top: 1px solid var(--border); background: var(--surface); }
+.closing .wrap { padding-block: 72px 80px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+.closing h2 { font-size: clamp(30px, 4.2vw, 48px); letter-spacing: -0.025em; }
+.closing .side-copy { display: grid; gap: 18px; }
+.closing p { color: var(--muted); font-size: 17px; }
+footer { border-top: 1px solid var(--border); background: var(--surface); }
+footer a { color: inherit; text-underline-offset: 2px; }
+footer a:hover { color: var(--accent); }
+.host-copy .cta-row { margin-top: 24px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 22px; font-size: 13.5px; color: var(--subtle); }
+
+@media (max-width: 1040px) {
+  .win-body { grid-template-columns: 190px minmax(0, 1fr); }
+  .panel { display: none; }
+  .work { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 0; }
+  .wl:nth-child(3) { padding-left: 0; border-left: 0; }
+  .clients { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gov, .host, .closing .wrap { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .nav-links, .nav-end .btn-ghost { display: none; }
+  .win-body { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .hide-sm { display: none; }
+  .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spec:nth-child(3) { padding-left: 0; border-left: 0; }
+  .spec:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .ints { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .clients { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  section.block { padding-block: 72px 0; }
+}
+@media (max-width: 520px) {
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .wl, .wl + .wl { padding-left: 0; border-left: 0; }
+  .tier { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .facts li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .specs { grid-template-columns: minmax(0, 1fr); }
+  .spec, .spec + .spec { padding-left: 0; border-left: 0; }
+  .spec + .spec { border-top: 1px solid var(--border); }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="#top" id="top">
+        <svg viewBox="8.6 11.5 44.7 40.5" aria-hidden="true"><rect x="10" y="19" width="44" height="8" rx="2.5" transform="rotate(-10 10 27)" fill="currentColor"/><rect x="13" y="30" width="38" height="22" rx="3" fill="currentColor"/></svg>
+        Keepbox
+      </a>
+      <div class="nav-links">
+        <a href="#governance">Governance</a>
+        <a href="#platform">Platform</a>
+        <a href="#integrations">Integrations</a>
+        <a href="#deploy">Deploy</a>
+      </div>
+      <div class="nav-end">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/allenblodgett/keepbox">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="#deploy">Download</a>
+      </div>
+    </nav>
+
+    <div class="hero-copy">
+      <span class="label"><b>Free</b> · Self-hosted · Open source (AGPL-3.0)</span>
+      <h1>File sharing and collaboration on infrastructure you control.</h1>
+      <p class="lede">Keepbox is free, open-source software that gives your organization files, media, office documents and team wikis on your own servers. Sign in with your existing directory, set sharing policy centrally, and keep every byte where your policies say it lives.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#deploy">Download Keepbox</a>
+        <a class="btn btn-ghost" href="https://github.com/allenblodgett/keepbox">View the source</a>
+      </div>
+    </div>
+
+    <div class="window" role="img" aria-label="Keepbox Files showing the Operations team space, with the space's sharing rules in a side panel">
+      <div class="win-bar"><i></i><i></i><i></i><span class="win-url">files.example.com/spaces/operations</span></div>
+      <div class="win-body">
+        <div class="side">
+          <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>My files</div>
+          <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 19a5 5 0 0 1 10 0M14 19a4 4 0 0 1 7 0"/></svg>Shared with me</div>
+          <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6Z"/><path d="M9 12h7M9 16h5"/></svg>Pages</div>
+          <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M7 7V5h10v2M6 7l1 13h10l1-13"/></svg>Trash</div>
+          <div class="group">Team spaces</div>
+          <div class="item on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Operations</div>
+          <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Finance</div>
+          <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Marketing</div>
+          <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Legal</div>
+        </div>
+        <div class="main">
+          <div class="crumbs"><h3>Operations / Vendor contracts</h3><span>14 items · 1.8 GB of 500 GB</span></div>
+          <table class="files">
+            <thead><tr><th>Name</th><th class="hide-sm">Modified</th><th>Size</th></tr></thead>
+            <tbody>
+              <tr><td><svg class="ficon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>Signed 2026</td><td class="num hide-sm">Nov 20</td><td class="num">—</td></tr>
+              <tr class="sel"><td><svg class="ficon pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6Z"/><path d="M14 3v5h5"/></svg>Master services agreement.pdf</td><td class="num hide-sm">Nov 21</td><td class="num">2.4 MB</td></tr>
+              <tr><td><svg class="ficon doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6Z"/><path d="M9 12h7M9 16h5"/></svg>Data processing addendum.docx</td><td class="num hide-sm">Nov 19</td><td class="num">186 KB</td></tr>
+              <tr><td><svg class="ficon xls" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>Renewal schedule FY27.xlsx</td><td class="num hide-sm">Nov 18</td><td class="num">64 KB</td></tr>
+              <tr><td><svg class="ficon pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6Z"/><path d="M14 3v5h5"/></svg>Insurance certificates.pdf</td><td class="num hide-sm">Nov 12</td><td class="num">1.1 MB</td></tr>
+              <tr><td><svg class="ficon doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6Z"/><path d="M9 12h7M9 16h5"/></svg>Vendor onboarding checklist.docx</td><td class="num hide-sm">Nov 4</td><td class="num">48 KB</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h4>Master services agreement.pdf</h4>
+          <div class="rule">
+            <div class="rule-head">Share with people <span class="pill on">Allowed</span></div>
+            <small>Turned on by this space's owners.</small>
+          </div>
+          <div class="rule">
+            <div class="rule-head">Public links <span class="pill off">Off</span></div>
+            <small>Public links are turned off in this space. Its owners can turn them on in space settings.</small>
+          </div>
+          <div class="label">Who has access</div>
+          <div class="person"><span class="avatar">OP</span><span>Operations members</span><em>Editor</em></div>
+          <div class="person"><span class="avatar">LG</span><span>Legal (group)</span><em>Commenter</em></div>
+          <div class="person"><span class="avatar">DR</span><span>Dana Ruiz</span><em>Viewer</em></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="spec-band" aria-label="At a glance">
+  <div class="wrap specs">
+    <div class="spec"><b>Your hardware or your bucket</b><span>Local disks, NAS folders or any S3-compatible storage</span></div>
+    <div class="spec"><b>Your directory</b><span>Entra ID, Google, any OpenID provider, LDAP or Active Directory</span></div>
+    <div class="spec"><b>Deny by default</b><span>Checked by the API and again by database row-level security</span></div>
+    <div class="spec"><b>One install, one organization</b><span>No shared tenancy and nothing reports home</span></div>
+  </div>
+</section>
+
+<main>
+  <section class="block wrap" id="governance">
+    <div class="sec-head">
+      <span class="label">Governance</span>
+      <h2>Administrators set the policy. Team owners work within it.</h2>
+      <p>Sharing is governed at three levels. Each level can only narrow what the level above allows, so a team can never open up more than the organization permits.</p>
+    </div>
+    <div class="gov">
+      <div class="tiers">
+        <div class="tier"><span class="who">Organization</span><div><h3>Installation rules</h3><p>Administrators decide whether personal files and team spaces may share with people, with public links, or not at all. Link lifetimes have a maximum.</p></div></div>
+        <div class="tier"><span class="who">Team space</span><div><h3>Space rules</h3><p>New team spaces start private. Owners turn on sharing with people or public links only when the work needs it.</p></div></div>
+        <div class="tier"><span class="who">Item</span><div><h3>Individual shares</h3><p>Editors share folders and files with people, groups or links, with roles from viewer to owner, passwords and expiry dates.</p></div></div>
+        <div class="tier-note">Turning a rule off pauses the shares it covers instead of deleting them, so you can close sharing during an incident and restore it afterwards.</div>
+      </div>
+      <div class="controls">
+        <div class="control"><h3>Single sign-on</h3><p>OpenID Connect with Microsoft Entra ID, Google Workspace or any provider. LDAP and Active Directory are built in, and SAML works through a broker.</p></div>
+        <div class="control"><h3>Quotas and storage pools</h3><p>Per-person and per-space quotas. Send each team space to the storage pool it belongs on.</p></div>
+        <div class="control"><h3>Versions and retention</h3><p>Every change keeps a version. Trash and retention rules decide how long deleted files stay recoverable.</p></div>
+        <div class="control"><h3>Service accounts</h3><p>Scoped tokens for backups and automation, owned by the organization instead of a person.</p></div>
+      </div>
+    </div>
+
+    <div class="audit-wrap">
+      <div class="audit-head"><h3>Audit log</h3><span class="label">Every share, sign-in policy and admin change</span></div>
+      <div class="audit-scroll">
+        <table class="audit">
+          <thead><tr><th>Time</th><th>Event</th><th>Who</th><th>Detail</th></tr></thead>
+          <tbody>
+            <tr><td class="t">Nov 23 09:14</td><td><code>sharing.settings.updated</code></td><td>Priya Shah (admin)</td><td>Turned off public links for personal files</td></tr>
+            <tr><td class="t">Nov 23 08:52</td><td><code>space.sharing.updated</code></td><td>Marcus Lee</td><td>Turned on sharing with people in Operations</td></tr>
+            <tr><td class="t">Nov 22 17:30</td><td><code>link.created</code></td><td>Elena Novak</td><td>Upload-only link for “Q4 receipts” in Finance, expires Dec 7</td></tr>
+            <tr><td class="t">Nov 22 16:05</td><td><code>share.revoked</code></td><td>Marcus Lee</td><td>Removed an outside contractor from “Vendor contracts”</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="platform">
+    <div class="sec-head">
+      <span class="label">Platform</span>
+      <h2>One platform for the content your teams work with.</h2>
+      <p>Files, media, documents and pages share the same people, spaces and permissions, so access works the same way everywhere.</p>
+    </div>
+    <div class="work">
+      <div class="wl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></div>
+        <h3>Files</h3>
+        <p>Sync, share and recover any file.</p>
+        <ul><li>Resumable uploads for large files</li><li>Version history and trash</li><li>Unzip on the server</li><li>Folders stored under their real names</li></ul>
+      </div>
+      <div class="wl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6Z"/><path d="M9 12h7M9 16h5"/></svg></div>
+        <h3>Documents</h3>
+        <p>Edit Word, Excel and PowerPoint files together in the browser.</p>
+        <ul><li>Built-in Collabora office server</li><li>Comments and @mentions</li><li>Live presence</li><li>Activity feed per item</li></ul>
+      </div>
+      <div class="wl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4Z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div>
+        <h3>Pages</h3>
+        <p>A wiki in every team space for procedures and reference.</p>
+        <ul><li>Tables and checklists</li><li>Live embeds of files and albums</li><li>Export as Markdown or HTML</li></ul>
+      </div>
+      <div class="wl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></div>
+        <h3>Media library</h3>
+        <p>Photos and video for brand, field and project teams.</p>
+        <ul><li>Shareable albums</li><li>Streaming copies of video</li><li>On-server face recognition, optional</li><li>Duplicate finder</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="integrations">
+    <div class="sec-head">
+      <span class="label">Integrations</span>
+      <h2>An open API for your systems, scripts and AI assistants.</h2>
+      <p>Everything the web app does goes through a versioned, documented REST API, with the same permissions as the person or service account using it.</p>
+    </div>
+    <div class="ints">
+      <div class="int"><h3>REST API</h3><p>Versioned and described in OpenAPI, with a compatibility promise.</p><code>/api/v1</code></div>
+      <div class="int"><h3>OAuth 2.1</h3><p>Other apps request scoped access instead of storing passwords.</p><code>authorization code + PKCE</code></div>
+      <div class="int"><h3>Webhooks</h3><p>Signed, retried notifications when files change or something is shared.</p><code>HMAC-SHA256</code></div>
+      <div class="int"><h3>MCP server</h3><p>Let Claude or another assistant search and read files, only where the user already has access.</p><code>/mcp</code></div>
+      <div class="int"><h3>Extensions</h3><p>Add sandboxed web apps that declare exactly what they may touch.</p><code>manifest permissions</code></div>
+      <div class="int"><h3>Realtime events</h3><p>A live stream of changes, so dashboards and clients update without polling.</p><code>Server-Sent Events</code></div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="clients">
+    <div class="sec-head">
+      <span class="label">Clients</span>
+      <h2>Native apps on the devices your people use.</h2>
+    </div>
+    <div class="clients">
+      <div class="client"><b>Web</b><span>Every feature, including administration.</span></div>
+      <div class="client"><b>Windows</b><span>Files on demand in File Explorer.</span></div>
+      <div class="client"><b>macOS</b><span>Two-way folder sync.</span></div>
+      <div class="client"><b>iPhone &amp; iPad</b><span>Files app integration and photo backup.</span></div>
+      <div class="client"><b>Android</b><span>Offline files and camera upload.</span></div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="deploy">
+    <div class="host">
+      <div class="host-copy">
+        <span class="label">Deploy</span>
+        <h2>Installs on the Linux you already run.</h2>
+        <p>One script sets up Keepbox on a server, VM or container running Debian, Ubuntu, Fedora or a RHEL-compatible distribution, with its database, cache and office server alongside. On Proxmox VE it creates the LXC container for you. Anywhere else with Docker, Compose runs the same stack.</p>
+        <ul class="facts">
+          <li><span>Runs on</span><span>Debian 12–13, Ubuntu 22.04+, Fedora, RHEL, Rocky and AlmaLinux 9+, Proxmox VE, or Docker. amd64 and arm64</span></li>
+          <li><span>Updates</span><span>The installer switches releases in seconds and rolls back on its own if the new one fails to start</span></li>
+          <li><span>Data</span><span>Files on disk or S3, metadata in PostgreSQL, both under your backup policy</span></li>
+          <li><span>Stack</span><span>PostgreSQL, Valkey, Collabora, Caddy, Node.js</span></li>
+          <li><span>Cost</span><span>Free. No accounts, no license keys, no paid tier</span></li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/allenblodgett/keepbox/releases/latest">Download the latest release</a>
+          <a class="btn btn-ghost" href="https://github.com/allenblodgett/keepbox#readme">Install guide</a>
+        </div>
+      </div>
+      <div class="term" role="region" aria-label="Example install sessions">
+        <div class="term-bar">
+          <div class="term-tabs" role="tablist" aria-label="Install method">
+            <button type="button" role="tab" id="tab-linux" aria-controls="run-linux" aria-selected="true">Linux server</button>
+            <button type="button" role="tab" id="tab-pve" aria-controls="run-pve" aria-selected="false" tabindex="-1">Proxmox VE</button>
+            <button type="button" role="tab" id="tab-docker" aria-controls="run-docker" aria-selected="false" tabindex="-1">Docker Compose</button>
+          </div>
+          <span class="term-host" aria-hidden="true">bash</span>
+        </div>
+<pre role="tabpanel" id="run-linux" aria-labelledby="tab-linux" tabindex="0"><span class="c"># Debian, Ubuntu, Fedora, RHEL, Rocky or AlmaLinux</span>
+<span class="p">#</span> ./keepbox-install.sh install --release keepbox-2026.11.27.tar.gz \
+    --url https://files.example.com
+<span class="ok">==></span> Installing system packages (Ubuntu 24.04 LTS, x86_64)
+<span class="ok">==></span> Installing PostgreSQL 18
+<span class="ok">==></span> Installing Collabora Online
+<span class="ok">==></span> Building the web app
+<span class="ok">==></span> Keepbox is running at https://files.example.com
+
+<span class="c"># later: update to a new release</span>
+<span class="p">#</span> keepbox-install.sh update --release keepbox-2026.12.04.tar.gz
+<span class="ok">==></span> Switching to 2026.12.04
+<span class="ok">==></span> Updated to 2026.12.04</pre>
+<pre role="tabpanel" id="run-pve" aria-labelledby="tab-pve" tabindex="0" hidden><span class="c"># on the Proxmox VE host: a container with everything inside</span>
+<span class="p">#</span> ./keepbox-ct.sh --release keepbox-2026.11.27.tar.gz \
+    --data-size 500 --url https://files.example.com
+<span class="ok">==></span> Creating container 110
+<span class="ok">==></span> Installing system packages (Debian GNU/Linux 13 (trixie), x86_64)
+<span class="ok">==></span> Building the web app
+<span class="ok">==></span> Keepbox is running at https://files.example.com
+
+<span class="c"># or build a template for Create CT in the web UI</span>
+<span class="p">#</span> ./keepbox-ct.sh --release keepbox-2026.11.27.tar.gz --make-template
+<span class="ok">==></span> Template saved: local:vztmpl/keepbox-2026.11.27_debian-13_amd64.tar.zst</pre>
+<pre role="tabpanel" id="run-docker" aria-labelledby="tab-docker" tabindex="0" hidden><span class="c"># anything with Docker: a NAS, a VPS, other distros</span>
+<span class="p">$</span> ./setup.sh https://files.example.com
+Wrote .env for https://files.example.com
+<span class="p">$</span> docker compose up -d --build
+ <span class="ok">✔</span> Container keepbox-postgres-1  Healthy
+ <span class="ok">✔</span> Container keepbox-migrate-1   Exited
+ <span class="ok">✔</span> Container keepbox-api-1       Healthy
+ <span class="ok">✔</span> Container keepbox-caddy-1     Started
+
+<span class="c"># later: update</span>
+<span class="p">$</span> git pull &amp;&amp; docker compose up -d --build</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <h2>Keep your organization’s files on your terms.</h2>
+      <div class="side-copy">
+        <p>Storage pools can keep files under their real folder names, documents stay in standard formats, and pages export as Markdown. Nothing is locked inside Keepbox.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/allenblodgett/keepbox/releases/latest">Download Keepbox</a>
+          <span class="label">Free · AGPL-3.0 · Linux, Proxmox VE or Docker</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Keepbox, free self-hosted file sharing and collaboration</span>
+    <span><a href="https://github.com/allenblodgett/keepbox">Source code</a> under the <a href="https://github.com/allenblodgett/keepbox/blob/main/LICENSE">AGPL-3.0</a></span>
+  </div>
+</footer>
+<script>
+// Install-method tabs in the Deploy section (arrow keys move between them).
+(() => {
+  const tabs = [...document.querySelectorAll('.term-tabs [role="tab"]')];
+  const show = (tab, focus) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    }
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => show(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) { e.preventDefault(); show(tabs[(i + step + tabs.length) % tabs.length], true); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
